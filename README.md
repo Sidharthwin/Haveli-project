@@ -37,7 +37,7 @@ visible to anyone using your local build — keep it for development only.
 | Mouse (click canvas for pointer lock, or click-drag) | Look |
 | E | Commune with a nearby spirit |
 | Enter / Ask | Ask the spirit a question (5 per séance) |
-| Esc | Close the séance panel |
+| Esc | Close the séance panel · pause menu |
 | Evidence tab (right edge) | Open the evidence journal |
 
 ## Project structure

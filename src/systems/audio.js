@@ -7,14 +7,33 @@
 // ═══════════════════════════════════════════════════════════
 
 // ── Ambient soundscape ──
+const AMBIENT_VOLUME = 0.15;
 let ambientCtx = null;
+let ambientMaster = null;
+let ambientMuted = false;
+
+export function setAmbientMuted(muted) {
+  ambientMuted = muted;
+  if (ambientMaster) {
+    ambientMaster.gain.setTargetAtTime(
+      muted ? 0 : AMBIENT_VOLUME,
+      ambientCtx.currentTime,
+      0.1
+    );
+  }
+}
+
+export function isAmbientMuted() {
+  return ambientMuted;
+}
 
 export function startAmbient() {
   if (ambientCtx) return;
   ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
   const masterGain = ambientCtx.createGain();
-  masterGain.gain.value = 0.15;
+  masterGain.gain.value = ambientMuted ? 0 : AMBIENT_VOLUME;
   masterGain.connect(ambientCtx.destination);
+  ambientMaster = masterGain;
 
   const createDrone = (freq, type, lfoFreq) => {
     const osc = ambientCtx.createOscillator();

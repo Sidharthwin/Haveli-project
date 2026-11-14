@@ -61,13 +61,17 @@ You are ${char.name} (${char.era}). ${char.prompt}`;
       'Authorization': `Bearer ${GROQ_API_KEY}`,
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      // llama-3.3-70b-versatile was decommissioned by Groq; gpt-oss-120b
+      // is the strongest currently-available chat model. It is a
+      // reasoning model, so give it headroom and ask for brief thinking.
+      model: 'openai/gpt-oss-120b',
       messages: [
         { role: 'system', content: GROQ_SYSTEM_PROMPT },
         { role: 'user', content: userMessage },
       ],
-      max_tokens: 220,
+      max_tokens: 600,
       temperature: 0.85,
+      reasoning_effort: 'low',
     }),
   });
 

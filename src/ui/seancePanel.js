@@ -5,7 +5,7 @@
 // the evidence system.
 // ═══════════════════════════════════════════════════════════
 import { CHARS } from '../story/characters.data.js';
-import { gameState } from '../core/state.js';
+import { gameState, updatePaused } from '../core/state.js';
 import { exitPointerLock } from '../core/input.js';
 import { interactables } from '../world/haveli.js';
 import { startSpiritBurst, stopSpiritBurst } from '../world/spirits.js';
@@ -35,7 +35,7 @@ export function openCharPanel(key) {
   // Spirit particle burst at this character's orb.
   startSpiritBurst(interactables.find((o) => o.userData.key === key));
 
-  gameState.paused = true;
+  updatePaused();
   exitPointerLock();
 
   // Type out the surface story (the "official" version).
@@ -45,7 +45,7 @@ export function openCharPanel(key) {
 export function closePanel() {
   document.getElementById('interact-panel').style.display = 'none';
   gameState.activeChar = null;
-  gameState.paused = false;
+  updatePaused();
   stopSpiritBurst();
 }
 

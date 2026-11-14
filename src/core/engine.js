@@ -4,13 +4,6 @@
 // ═══════════════════════════════════════════════════════════
 import * as THREE from 'three';
 
-// The original game was written against Three.js r128, before the
-// library switched to physically-correct lighting and automatic
-// sRGB color management. These two lines keep the exact original
-// look; Phase 3 (world/lighting rework) will migrate to the modern
-// color pipeline and re-tune every light properly.
-THREE.ColorManagement.enabled = false;
-
 export const canvas = document.getElementById('c');
 
 export const renderer = new THREE.WebGLRenderer({
@@ -22,10 +15,11 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // cap for perf on
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Modern color pipeline (Phase 3): proper sRGB output, ACES tone
+// mapping, and physically-based light units tuned in world/lighting.js.
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
-renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // match legacy r128 output
-renderer.useLegacyLights = true; // match legacy r128 light intensities
+renderer.toneMappingExposure = 1.25;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);

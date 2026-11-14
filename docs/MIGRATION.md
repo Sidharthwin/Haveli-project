@@ -70,13 +70,52 @@ then remove all three lines.
   (they document intended pacing) but, as in the legacy code, the actual pacing
   comes from TTS duration / text length.
 
+---
+
+# Phase 2 + 3 Notes (player systems + world) — done 2026-11-14
+
+## Phase 2 — Player & camera
+
+- **Velocity-based movement** (`src/player/controller.js`): acceleration
+  24 m/s², deceleration 16 m/s², max 4.2 m/s, all frame-rate independent.
+  Head-bob now scales with actual speed.
+- **Collision** (`src/player/collision.js`): the player is a circle tested
+  against box colliders (walls, pillars, furniture, door posts) and circle
+  colliders (the fountain). Per-axis resolution gives natural wall sliding.
+  World-building code registers colliders as it builds geometry.
+- **Pause menu** (`src/ui/pauseMenu.js` + `styles/menu.css`): Esc opens it;
+  because browsers consume Esc while the pointer is locked, the menu also
+  opens on pointer-lock loss (`onPointerLockLost` in `core/input.js`) —
+  except when the lock was released for a séance. Has Resume, a working
+  ambient-sound toggle, and a controls reference.
+
+## Phase 3 — World & environment
+
+- **Modern lighting pipeline**: removed all three r128 compatibility
+  switches. Output is sRGB with ACES tone mapping (exposure 1.25); point
+  lights use physical falloff, with legacy intensities scaled once by
+  `FLAME_SCALE` in `world/lighting.js` to preserve the balance between
+  flames. Ambient + faint cool hemisphere fill keep corners readable.
+- **Set dressing per character** (`world/furniture.js`): Ratan's gaddi with
+  bolsters and standing lamps under the great portrait; Savitri's shrine
+  with diya, bell and marigolds; Vikram's law desk with letters, books and
+  a candle; Meera's veena at the fountain (plus lotus discs); Arjun's
+  armchair, bottles and a fallen bottle; Kamla's clay diya by the sealed
+  door with rubble; Devraj's two full bookshelves and a blueprint on the
+  reading table; Priya's letter table with lamp. Solid pieces register
+  colliders.
+- **Architecture detail** (`world/haveli.js`): ceiling beams, carved pillar
+  rings, rugs in every room, ancestral portrait gallery, flanking torches
+  for the great portrait, geometry helpers extracted to `world/builders.js`.
+- **Dust motes** (`world/dust.js`): 350 faint drifting particles.
+- **Groq model updated**: `llama-3.3-70b-versatile` was decommissioned by
+  Groq; dialogue now uses `openai/gpt-oss-120b` (a reasoning model —
+  `reasoning_effort: 'low'`, larger token budget). Verified live in-game.
+- Dev-only hook `window.__haveli` (stripped from production builds) lets
+  automated tests position the camera for screenshots.
+
 ## Phase plan (remaining)
 
-- **Phase 2 — Core architecture polish:** movement acceleration/deceleration,
-  pause menu, pointer-lock UX.
-- **Phase 3 — World:** real rooms per character, collision against walls and
-  furniture, modern lighting pipeline, more architectural detail (jharokhas,
-  carved pillars, portraits, manuscripts), dust/fog atmosphere.
 - **Phase 4 — Gameplay:** quest/objective system, puzzles (deciphering,
   evidence connections, the sealed cellar), inventory, save/load
   (localStorage).

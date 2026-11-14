@@ -1,0 +1,126 @@
+/* ═══ PAUSE MENU ═══ */
+
+#pause-menu {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+#pause-menu.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+#pm-box {
+  background: rgba(5, 2, 0, 0.96);
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  padding: 40px 56px 36px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.9), 0 0 40px rgba(201, 168, 76, 0.06);
+  min-width: 320px;
+}
+
+#pm-box::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(201, 168, 76, 0.1);
+  pointer-events: none;
+}
+
+.pm-ornament {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  opacity: 0.6;
+}
+
+.pm-ornament-line {
+  width: 50px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(201, 168, 76, 0.6));
+}
+
+.pm-ornament-line.rev {
+  background: linear-gradient(to left, transparent, rgba(201, 168, 76, 0.6));
+}
+
+.pm-gem {
+  font-size: 0.8rem;
+  color: rgba(201, 168, 76, 0.7);
+}
+
+#pm-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.6rem;
+  letter-spacing: 10px;
+  color: #c9a84c;
+  text-transform: uppercase;
+  text-shadow: 0 0 30px rgba(201, 168, 76, 0.5);
+}
+
+#pm-hindi {
+  font-family: 'Noto Serif Devanagari', serif;
+  font-size: 0.8rem;
+  color: rgba(201, 168, 76, 0.4);
+  letter-spacing: 4px;
+  margin: 6px 0 26px;
+}
+
+.pm-btn {
+  width: 100%;
+  background: rgba(201, 168, 76, 0.04);
+  border: 1px solid rgba(201, 168, 76, 0.4);
+  color: rgba(201, 168, 76, 0.85);
+  padding: 13px 0;
+  margin-bottom: 10px;
+  font-family: 'Playfair Display', serif;
+  font-size: 0.7rem;
+  letter-spacing: 4px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.3s;
+}
+
+.pm-btn:hover {
+  border-color: rgba(201, 168, 76, 0.9);
+  color: #c9a84c;
+  background: rgba(201, 168, 76, 0.1);
+  box-shadow: 0 0 30px rgba(201, 168, 76, 0.12);
+}
+
+#pm-controls {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(201, 168, 76, 0.15);
+  width: 100%;
+}
+
+.pm-ctl {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  font-size: 0.62rem;
+  letter-spacing: 1.5px;
+  line-height: 2.1;
+  color: rgba(232, 213, 176, 0.45);
+}
+
+.pm-ctl span:first-child {
+  color: rgba(201, 168, 76, 0.6);
+  font-family: 'Playfair Display', serif;
+  text-transform: uppercase;
+}

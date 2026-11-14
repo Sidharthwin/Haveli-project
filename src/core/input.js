@@ -19,11 +19,13 @@ let isPointerLocked = false;
 const callbacks = {
   onInteract: null,
   onEscape: null,
+  onPointerLockLost: null,
 };
 
-export function setInputCallbacks({ onInteract, onEscape }) {
+export function setInputCallbacks({ onInteract, onEscape, onPointerLockLost }) {
   callbacks.onInteract = onInteract;
   callbacks.onEscape = onEscape;
+  callbacks.onPointerLockLost = onPointerLockLost;
 }
 
 export function initInput() {
@@ -45,7 +47,13 @@ export function initInput() {
   });
 
   document.addEventListener('pointerlockchange', () => {
+    const wasLocked = isPointerLocked;
     isPointerLocked = document.pointerLockElement === canvas;
+    // The browser consumes the Esc keydown while the pointer is locked,
+    // so "lock lost" is how we learn the player pressed Esc in-game.
+    if (wasLocked && !isPointerLocked) {
+      callbacks.onPointerLockLost?.();
+    }
   });
 
   document.addEventListener('mousemove', (e) => {

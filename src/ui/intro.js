@@ -1,62 +1,22 @@
 // ═══════════════════════════════════════════════════════════
-// INTRO SEQUENCE — three stages:
-//   1. Start overlay (title + "Enter the Haveli", unlocks audio)
-//   2. Cinematic narrator (typed beats + TTS voice)
-//   3. Title card with the four-truths mission, then the game.
+// INTRO SEQUENCE — all of it over the live haveli:
+//   1. First page (title and menu; the click unlocks audio)
+//   2. Narration, line by line, with the narrator's voice
+//   3. Mission card with the four truths, then the game.
 // ═══════════════════════════════════════════════════════════
 import { NARRATOR_BEATS } from '../story/narrator.data.js';
 import { gameState } from '../core/state.js';
-import { speakNarrator, stopNarrator, startAmbient, resumeAmbientIfSuspended } from '../systems/audio.js';
+import { startAmbient, setSoundScene } from '../systems/audio.js';
+import { speak, stopSpeech, unlockSpeech } from '../systems/speech.js';
+import { endTitle } from './titleCamera.js';
 
 let narratorBeat = 0;
 let narratorTimeout = null;
-
-// ── Flame particles (particles.js is loaded globally from a CDN) ──
-const particlesInited = new Set();
-
-function initFlameParticles(containerId, count) {
-  if (!window.particlesJS) return;
-  const el = document.getElementById(containerId);
-  if (!el || particlesInited.has(containerId)) return;
-  particlesInited.add(containerId);
-  window.particlesJS(containerId, {
-    particles: {
-      number: { value: count || 70, density: { enable: true, value_area: 900 } },
-      color: { value: ['#ff6600', '#ff4400', '#ffaa00', '#ffcc44', '#cc3300', '#ff8800', '#ffe066'] },
-      shape: { type: 'circle' },
-      opacity: {
-        value: 0.65,
-        random: true,
-        anim: { enable: true, speed: 1.8, opacity_min: 0.05, sync: false },
-      },
-      size: {
-        value: 3,
-        random: true,
-        anim: { enable: true, speed: 2, size_min: 0.3, sync: false },
-      },
-      line_linked: { enable: false },
-      move: {
-        enable: true,
-        speed: 1.5,
-        direction: 'top', // embers rise
-        random: true,
-        straight: false,
-        out_mode: 'out',
-        bounce: false,
-      },
-    },
-    interactivity: {
-      events: { onhover: { enable: false }, onclick: { enable: false }, resize: true },
-    },
-    retina_detect: true,
-  });
-}
 
 // ── Narrator playback ──
 function runIntro() {
   narratorBeat = 0;
   document.getElementById('ncursor').style.display = 'inline-block';
-  initFlameParticles('intro-particles', 55);
   playNextBeat();
 }
 
@@ -90,36 +50,40 @@ function playNextBeat() {
     lineEl.textContent = beat.text;
     document.getElementById('ncursor').style.display = 'none';
 
-    // Advance either when the voice line ends or after a reading-time
-    // fallback (TTS blocked, muted tab, or the Hindi line) — whichever
-    // fires first wins; the guard prevents double advancement.
+    // Advance when the voice line ends. If nothing could be spoken
+    // (voice off, blocked, no Hindi voice), wait a reading time instead.
+    const index = narratorBeat;
     let nextBeatTriggered = false;
     const triggerNext = () => {
-      if (nextBeatTriggered) return;
+      // The index check ignores timers left over after Skip.
+      if (nextBeatTriggered || narratorBeat !== index) return;
       nextBeatTriggered = true;
       if (beat.divider) {
         setTimeout(() => divEl.classList.add('open'), 300);
       }
-      const hold = beat.divider ? 1800 : 1200;
+      const hold = beat.divider ? 1400 : 700;
       narratorTimeout = setTimeout(() => {
+        if (narratorBeat !== index) return;
         narratorBeat++;
         playNextBeat();
       }, hold);
     };
 
-    if (beat.style !== 'hindi') {
-      speakNarrator(beat.text, triggerNext);
-    }
-    const fallbackMs = beat.text.length * 80 + 1200;
-    setTimeout(triggerNext, fallbackMs);
+    const readingMs = beat.text.length * 80 + 1200;
+    const shownAt = Date.now();
+    speak(beat.style === 'hindi' ? 'hindi' : 'narrator', beat.text).then((spoken) => {
+      setTimeout(triggerNext, spoken ? 0 : Math.max(0, readingMs - (Date.now() - shownAt)));
+    });
+    // Safety net if audio stalls.
+    setTimeout(triggerNext, beat.text.length * 150 + 8000);
   }, 600);
 }
 
 // ── Title card ──
 function showTitleCard(fromSkip) {
+  document.getElementById('intro-skip').style.display = 'none';
   document.getElementById('intro-title-card').classList.add('vis');
   document.getElementById('mission-box').classList.add('vis');
-  initFlameParticles('itc-particles', 70);
 
   const missionIds = ['m1', 'm2', 'm3', 'm4'];
   const btn = document.getElementById('enter-btn');
@@ -131,7 +95,6 @@ function showTitleCard(fromSkip) {
     btn.style.transition = 'opacity 0.8s, transform 0.8s';
     btn.style.opacity = '1';
     btn.style.transform = 'translateY(0)';
-    document.getElementById('intro-skip').style.display = 'none';
   } else {
     let delay = 400;
     missionIds.forEach((id) => {
@@ -142,14 +105,12 @@ function showTitleCard(fromSkip) {
       btn.style.transition = 'opacity 1.2s ease, transform 1.2s ease, border-color 0.4s, color 0.4s, box-shadow 0.4s';
       btn.style.opacity = '1';
       btn.style.transform = 'translateY(0)';
-      document.getElementById('intro-skip').style.opacity = '0.6';
     }, delay + 300);
   }
 }
 
 function skipToTitle() {
-  // Stop narrator audio and invalidate any pending TTS fetches.
-  stopNarrator();
+  stopSpeech();
 
   if (narratorTimeout) clearTimeout(narratorTimeout);
   // Point past the last beat so any stray timeout exits immediately.
@@ -166,35 +127,36 @@ function skipToTitle() {
 // ── Enter the game ──
 function startGame() {
   const ov = document.getElementById('intro');
-  ov.style.transition = 'opacity 1.5s';
-  ov.style.opacity = '0';
-  startAmbient(); // begin the ambient soundscape
+  ov.classList.add('blackout'); // hide the camera's jump to the entrance
   setTimeout(() => {
-    ov.style.display = 'none';
+    endTitle();
+    setSoundScene('house');
     gameState.running = true;
-  }, 1500);
+    ov.style.transition = 'opacity 1.8s';
+    ov.style.opacity = '0';
+    ov.style.pointerEvents = 'none';
+    setTimeout(() => { ov.style.display = 'none'; }, 1800);
+  }, 900);
 }
 
 // ── Wiring ──
 export function initIntro() {
-  const startOverlay = document.getElementById('start-overlay');
-
-  // Flames behind the very first screen.
-  initFlameParticles('particles-js', 80);
-
-  startOverlay.addEventListener('click', () => {
-    resumeAmbientIfSuspended();
-
-    // Tiny silent clip unlocks HTML5 Audio on iOS / Safari.
-    const silentAudio = new Audio('data:audio/mp3;base64,//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq');
-    silentAudio.play().catch((e) => console.log('Silent audio unlock failed:', e));
-
-    startOverlay.style.opacity = '0';
-    setTimeout(() => startOverlay.remove(), 1000);
-
-    runIntro();
-  }, { once: true });
+  const page = document.getElementById('start-overlay');
+  let left = false;
+  const leave = (next) => {
+    if (left) return;
+    left = true;
+    unlockSpeech();
+    startAmbient();
+    page.classList.add('leaving');
+    document.getElementById('intro').classList.add('open');
+    setTimeout(() => page.remove(), 1200);
+    next();
+  };
+  document.getElementById('so-begin').addEventListener('click', () => leave(runIntro));
+  document.getElementById('so-skip').addEventListener('click', () => leave(skipToTitle));
+  document.getElementById('so-begin').focus({ preventScroll: true });
 
   document.getElementById('intro-skip').addEventListener('click', skipToTitle);
-  document.getElementById('enter-btn').addEventListener('click', startGame);
+  document.getElementById('enter-btn').addEventListener('click', startGame, { once: true });
 }

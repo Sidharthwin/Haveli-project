@@ -11,7 +11,7 @@
     rel="stylesheet">
 </head>
 
-<body>
+<body class="on-title">
 
   <canvas id="c"></canvas>
   <div id="vignette"></div>
@@ -20,7 +20,7 @@
 
   <!-- HUD -->
   <div id="hud-top">
-    <div id="hud-title">HAVELI · हवेली</div>
+    <div id="hud-title">HAVELI · <span lang="hi">हवेली</span></div>
     <div id="hud-secrets">0 OF 8 SECRETS UNEARTHED</div>
   </div>
   <div id="hud-bottom">
@@ -92,6 +92,8 @@
       <div id="pm-hindi">विराम</div>
       <button class="pm-btn" id="pm-resume">Resume</button>
       <button class="pm-btn" id="pm-sound">Ambient Sound · On</button>
+      <button class="pm-btn" id="pm-voice">Voices · On</button>
+      <button class="pm-btn" id="pm-graphics">Graphics · High</button>
       <div id="pm-controls">
         <div class="pm-ctl"><span>WASD / Arrows</span><span>Move</span></div>
         <div class="pm-ctl"><span>Mouse / Click-drag</span><span>Look</span></div>
@@ -112,9 +114,6 @@
   <!-- INTRO -->
   <div id="intro">
 
-    <!-- particles.js ambient flame for the narrator screen -->
-    <div id="intro-particles"></div>
-
     <!-- NARRATOR STORY SCREEN — cinematic typewriter -->
     <div id="narrator-screen">
       <div id="nline" class="nline"></div>
@@ -125,20 +124,7 @@
     <!-- TITLE CARD + MISSION -->
     <div id="intro-title-card">
 
-      <div id="itc-particles"></div>
-      <div id="itc-glow"></div>
-
       <div id="itc-content">
-
-        <div class="itc-ornament">
-          <div class="itc-ornament-line"></div>
-          <span class="itc-ornament-gem">✦</span>
-          <div class="itc-ornament-line rev"></div>
-        </div>
-
-        <div id="itc-title">HAVELI</div>
-        <div id="itc-sub">Beneath the Surface &nbsp;·&nbsp; 1857–2024</div>
-        <div id="itc-hindi">हवेली &nbsp;·&nbsp; जो दफ़न है वो भूला नहीं</div>
 
         <div class="itc-divider">
           <div class="itc-divider-line"></div>
@@ -150,7 +136,7 @@
           <div id="mission-hdr">⸻ Four Truths to Uncover ⸻</div>
           <div class="mi" id="m1">
             <div class="mdot">I</div>
-            <div class="mtxt"><b>Walk the haveli.</b> Find the glowing spirits of your ancestors in every room.</div>
+            <div class="mtxt"><b>Walk the haveli.</b> Find the ghosts of your ancestors in every room.</div>
           </div>
           <div class="mi" id="m2">
             <div class="mdot">II</div>
@@ -160,7 +146,7 @@
           </div>
           <div class="mi" id="m3">
             <div class="mdot">III</div>
-            <div class="mtxt"><b>Collect 8 pieces of evidence.</b> The betrayal letter. The hidden census entry. The
+            <div class="mtxt"><b>Collect 8 pieces of evidence.</b> The betrayal letter. The charred confession. The
               sealed blueprint. The child's anklet.</div>
           </div>
           <div class="mi" id="m4">
@@ -170,7 +156,7 @@
           </div>
         </div>
 
-        <button id="enter-btn">Enter the Haveli</button>
+        <button id="enter-btn">Step Inside</button>
 
         <div class="itc-ornament" style="margin-top:28px;margin-bottom:0;">
           <div class="itc-ornament-line"></div>
@@ -185,41 +171,21 @@
 
   </div>
 
-  <!-- START OVERLAY — the very first screen; a click unlocks audio -->
-  <div id="start-overlay">
-    <div id="particles-js"></div>
-    <div id="so-glow"></div>
-
+  <!-- FIRST PAGE — sits over the live 3D haveli -->
+  <div id="title-fade"></div>
+  <main id="start-overlay">
     <div id="so-content">
-      <div class="so-ornament">
-        <div class="so-ornament-line"></div>
-        <span style="font-size:1.1rem;color:#c9a84c;">✦</span>
-        <div class="so-ornament-line rev"></div>
-      </div>
-
-      <div id="so-hindi">हवेली</div>
-      <div id="so-title">HAVELI</div>
+      <div id="so-hindi" lang="hi">हवेली</div>
+      <h1 id="so-title">Haveli</h1>
       <div id="so-sub">Beneath the Surface</div>
-
-      <div class="so-divider">
-        <div class="so-divider-line"></div>
-        <div class="so-diya"></div>
-        <div class="so-divider-dot"></div>
-        <div class="so-diya"></div>
-        <div class="so-divider-line rev"></div>
-      </div>
-
-      <div id="so-btn">
-        <span>Enter the Haveli</span>
-        <div class="so-shimmer"></div>
-      </div>
-
-      <div id="so-hint">Click anywhere to continue</div>
+      <p id="so-hook">Your grandmother left you a house in Rajasthan, and a debt nobody would name.</p>
+      <nav id="so-menu">
+        <button id="so-begin">Begin the story</button>
+        <button id="so-skip">Skip the introduction</button>
+      </nav>
     </div>
-  </div>
-
-  <!-- particles.js attaches window.particlesJS (classic script, not a module) -->
-  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <p id="so-hint">Best played with headphones, in the dark</p>
+  </main>
 
   <!-- Game entry point -->
   <script type="module" src="/src/main.js"></script>

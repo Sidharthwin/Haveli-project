@@ -9,11 +9,15 @@ import './styles/panels.css';
 import './styles/menu.css';
 import './styles/intro.css';
 
-import { renderer, scene, camera } from './core/engine.js';
+import { camera } from './core/engine.js';
+import { initPostFx, renderFrame } from './core/postfx.js';
 import { initInput, setInputCallbacks } from './core/input.js';
 import { gameState } from './core/state.js';
 
-import { initBaseLighting } from './world/lighting.js';
+import { initBaseLighting, initFlamePool, updateFlames } from './world/lighting.js';
+import { initReflection, updateReflection } from './world/reflection.js';
+import { initAtmosphere, updateAtmosphere, getDread } from './world/atmosphere.js';
+import { initGhosts, updateGhosts, summonWatcher } from './world/ghosts.js';
 import { buildHaveli, updateWorld } from './world/haveli.js';
 import { buildFurniture } from './world/furniture.js';
 import { initSpiritParticles, updateSpirits } from './world/spirits.js';
@@ -26,6 +30,8 @@ import { initHud, updateRoomName } from './ui/hud.js';
 import { initSeancePanel, openCharPanel, closePanel } from './ui/seancePanel.js';
 import { initDetailModal } from './ui/detailModal.js';
 import { initIntro } from './ui/intro.js';
+import { initTitleCamera, updateTitleCamera, isTitleActive } from './ui/titleCamera.js';
+import { setSoundDread } from './systems/audio.js';
 import { initPauseMenu, togglePauseMenu, openPauseMenu } from './ui/pauseMenu.js';
 
 import * as THREE from 'three';
@@ -34,14 +40,20 @@ import * as THREE from 'three';
 initBaseLighting();
 buildHaveli();
 buildFurniture();
+initFlamePool();
 initSpiritParticles();
 initDust();
+initGhosts();
+initReflection();
+initAtmosphere();
+initPostFx();
 
 // ── Wire input → gameplay ──
 initInput();
 setInputCallbacks({
   onInteract: () => {
     if (gameState.paused) return;
+    if (!gameState.running) return;
     const key = getNearbyCharacterKey();
     if (key) openCharPanel(key);
   },
@@ -64,6 +76,7 @@ initHud();
 initSeancePanel();
 initDetailModal();
 initIntro();
+initTitleCamera();
 initPauseMenu();
 
 // ── Game loop ──
@@ -71,19 +84,25 @@ const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
-  if (!gameState.running) return;
-
   const dt = clock.getDelta();
-  const t = clock.getElapsedTime();
+  const t = clock.elapsedTime; // getElapsedTime() would reset the delta
 
   updateWorld(t);
-  updatePlayer(dt, t);
+  updateFlames(t);
+  updateReflection(t);
+  if (isTitleActive()) updateTitleCamera(dt);
+  else updatePlayer(dt, t);
   updateSpirits(dt, t);
   updateDust(dt, t);
-  updateInteraction();
-  updateRoomName();
+  updateGhosts(dt, t, gameState.paused || isTitleActive());
+  updateAtmosphere(dt, t);
+  if (!isTitleActive()) {
+    updateInteraction();
+    updateRoomName();
+    setSoundDread(getDread());
+  }
 
-  renderer.render(scene, camera);
+  renderFrame(dt, t);
 }
 
 animate();
@@ -92,6 +111,6 @@ animate();
 // Stripped from production builds by Vite's dead-code elimination.
 if (import.meta.env.DEV) {
   import('./core/input.js').then(({ look }) => {
-    window.__haveli = { camera, gameState, look };
+    window.__haveli = { camera, gameState, look, summonWatcher: () => summonWatcher(clock.elapsedTime) };
   });
 }

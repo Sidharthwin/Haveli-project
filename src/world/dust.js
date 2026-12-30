@@ -20,17 +20,29 @@ for (let i = 0; i < COUNT; i++) {
 }
 geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
+// Round, soft motes: a bare point would show as a square up close.
+const dot = Object.assign(document.createElement('canvas'), { width: 32, height: 32 });
+const g = dot.getContext('2d');
+const fade = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+fade.addColorStop(0, '#fff');
+fade.addColorStop(1, '#000');
+g.fillStyle = fade;
+g.fillRect(0, 0, 32, 32);
+
 const material = new THREE.PointsMaterial({
+  map: new THREE.CanvasTexture(dot),
   color: 0xcc9955,
-  size: 0.022,
+  size: 0.03,
   transparent: true,
-  opacity: 0.16,
+  opacity: 0.3,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
 });
 
 export function initDust() {
-  scene.add(new THREE.Points(geo, material));
+  const dust = new THREE.Points(geo, material);
+  dust.layers.set(1); // not mirrored in the floor
+  scene.add(dust);
 }
 
 export function updateDust(dt, t) {

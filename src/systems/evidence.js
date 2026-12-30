@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════
 // EVIDENCE SYSTEM — watches each séance exchange for keywords
 // and unearths that character's evidence item: adds it to the
-// journal panel, updates HUD counters, and turns the orb green.
+// journal panel, updates HUD counters, and brings the ghost peace.
 // ═══════════════════════════════════════════════════════════
 import { EVIDENCE } from '../story/evidence.data.js';
 import { gameState, foundIds } from '../core/state.js';
@@ -17,11 +17,11 @@ export function checkEvidence(text, characterKey) {
   if (!trigger || foundIds.has(trigger.ev.id)) return;
   const low = text.toLowerCase();
   if (trigger.keywords.some((k) => low.includes(k))) {
-    setTimeout(() => addEvidence(trigger.ev), 800);
+    setTimeout(() => addEvidence(trigger.ev, characterKey), 800);
   }
 }
 
-export function addEvidence(ev) {
+export function addEvidence(ev, characterKey) {
   foundIds.add(ev.id);
   gameState.secretsFound++;
 
@@ -44,11 +44,6 @@ export function addEvidence(ev) {
 
   showToast(`✦ SECRET RECOVERED: ${ev.name}`);
 
-  // Turn the active character's orb green to mark it complete.
-  interactables.forEach((orb) => {
-    if (orb.userData.key === gameState.activeChar) {
-      orb.material.color.setHex(0x44ff88);
-      orb.material.emissive.setHex(0x22aa55);
-    }
-  });
+  // The cold ghost warms to gold once its truth is told.
+  interactables.find((i) => i.userData.key === characterKey)?.userData.ghost.setFound();
 }

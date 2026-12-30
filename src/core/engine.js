@@ -8,22 +8,21 @@ export const canvas = document.getElementById('c');
 
 export const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
   powerPreference: 'high-performance',
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // cap for perf on retina
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 // Modern color pipeline (Phase 3): proper sRGB output, ACES tone
 // mapping, and physically-based light units tuned in world/lighting.js.
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.45;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 export const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x000000);
-scene.fog = new THREE.FogExp2(0x0a0400, 0.045);
+scene.background = new THREE.Color(0x070d10);
+scene.fog = new THREE.FogExp2(0x070d10, 0.052);
 
 export const camera = new THREE.PerspectiveCamera(
   72,

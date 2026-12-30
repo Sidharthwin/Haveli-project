@@ -8,11 +8,11 @@
 import * as THREE from 'three';
 import { scene } from '../core/engine.js';
 import { box, cyl, sphere } from './builders.js';
-import { mat, woodMat, stoneMat } from './materials.js';
+import { mat, woodMat, darkWoodMat, stoneMat } from './materials.js';
 import { addFlame } from './lighting.js';
 import { addBoxCollider } from '../player/collision.js';
 
-const darkWood = mat(0x2e1a08);
+const darkWood = darkWoodMat;
 const paperMat = mat(0xc9b896);
 const brassMat = new THREE.MeshStandardMaterial({ color: 0x9a7b2d, roughness: 0.35, metalness: 0.85 });
 const clothRed = mat(0x6e1f16);
@@ -65,7 +65,7 @@ export function buildFurniture() {
   box(0.9, 0.9, 0.6, stoneMat, -9.4, 0.45, -10);
   box(1.0, 0.08, 0.7, darkWood, -9.4, 0.94, -10);
   sphere(0.09, 8, brassMat, -9.4, 1.1, -10.2);
-  cyl(0.1, 0.13, 0.07, 10, mat(0x8B4513, 0xff8800, 0.5), -9.4, 1.02, -9.85);
+  cyl(0.1, 0.13, 0.07, 10, mat(0x7a3a1c, 0xff6a10, 0.08), -9.4, 1.02, -9.85);
   addFlame(-9.4, 1.15, -9.85, 0xffbb44, 0.4, 3);
   // Marigold garland dots along the shrine edge
   for (let i = -2; i <= 2; i++) {

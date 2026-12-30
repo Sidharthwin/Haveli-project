@@ -1,50 +1,108 @@
 // ═══════════════════════════════════════════════════════════
-// LIGHTING — ambient base light plus flickering "flame" point
-// lights used for torches, diyas and hall lamps.
-//
-// Phase 3 note: modern Three.js point lights use physical units
-// with inverse-square falloff (decay = 2). The legacy intensity
-// values from the original game are kept at the call sites and
-// scaled once by FLAME_SCALE here, so the relative balance of
-// every flame in the haveli is preserved.
+// LIGHTING — cold moonlight against warm fire. Nothing in the
+// house moves, so shadow maps are rendered once and kept: many
+// shadowed lights then cost almost nothing per frame.
 // ═══════════════════════════════════════════════════════════
 import * as THREE from 'three';
-import { scene } from '../core/engine.js';
+import { scene, camera } from '../core/engine.js';
 
-const FLAME_SCALE = 14; // legacy intensity → candela-ish physical units
+const FLAME_SCALE = 5; // legacy intensity → physical units
+const POOL = 8;
+const flames = []; // share the pool
+const fires = []; // own a shadowed light
+const pool = [];
+const ahead = new THREE.Vector3();
+const toFlame = new THREE.Vector3();
+
+// Where to draw visible flames; read by atmosphere.js.
+export const flameSpots = [];
 
 export function initBaseLighting() {
-  // Low warm ambient so shadowed corners stay readable but dark.
-  scene.add(new THREE.AmbientLight(0x4a3522, 2.2));
-  // Faint cool fill from above — moonlight bleeding through jharokhas.
-  scene.add(new THREE.HemisphereLight(0x2a2a38, 0x0d0702, 0.9));
+  scene.add(new THREE.AmbientLight(0x35505e, 1.0));
+  scene.add(new THREE.HemisphereLight(0x5a86a0, 0x1c120c, 1.0));
 
-  // Main hall flames
-  addFlame(-4, 2.2, -2, 0xff7700, 1.5, 10, true);
-  addFlame(4, 2.2, -2, 0xff9900, 1.3, 10, true);
-  addFlame(0, 2.5, -12, 0xff8800, 1.8, 12, true);
-  addFlame(-6, 1.8, 10, 0xffaa44, 1.0, 8, false);
-  addFlame(6, 1.8, 10, 0xffaa44, 1.0, 8, false);
-  addFlame(0, 2.0, 0, 0xffcc66, 0.4, 6, false);
+  // Moon through the open roof above the fountain
+  const moon = new THREE.SpotLight(0x9cc4e6, 520, 26, 0.3, 0.5, 2);
+  moon.position.set(3.2, 14, 3.4);
+  moon.target.position.set(-0.5, 0, -0.6);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(1024, 1024);
+  moon.shadow.camera.near = 6;
+  moon.shadow.bias = -0.002;
+  moon.shadow.autoUpdate = false;
+  moon.shadow.needsUpdate = true;
+  scene.add(moon, moon.target);
+
+  // Moonlight leaking through the jharokhas
+  [-4, 4].forEach((x) => {
+    const l = new THREE.PointLight(0x7ab4d8, 16, 13);
+    l.position.set(x, 2.6, -18.2);
+    scene.add(l);
+  });
+
+  // Hall fires, unseen. One casts shadows; each extra one costs ~2 ms.
+  addFlame(-4, 2.2, -2, 0xffa058, 1.5, 11, true, 0);
+  addFlame(4, 2.2, -2, 0xffa860, 1.2, 11, false, 0);
+  addFlame(0, 2.5, -12, 0xffa058, 1.6, 12, false, 0);
 }
 
-// A point light with a randomized flicker loop. `intensity` is in
-// legacy (pre-physical) units for continuity with the original game.
-export function addFlame(x, y, z, color = 0xff8c00, intensity = 1.2, dist = 8, castShadow = false) {
-  const base = intensity * FLAME_SCALE;
-  const light = new THREE.PointLight(color, base, dist);
-  light.position.set(x, y, z);
-  light.castShadow = castShadow;
-  if (castShadow) {
-    light.shadow.mapSize.width = 512;
-    light.shadow.mapSize.height = 512;
-    light.shadow.bias = -0.005;
-  }
-  scene.add(light);
-  const flicker = () => {
-    light.intensity = base * (1 + (Math.random() - 0.5) * 0.3);
-    setTimeout(flicker, 80 + Math.random() * 120);
+// `intensity` is in legacy units. `size` is the visible flame height
+// in metres (0 = light only). Shadowed fires get their own light; the
+// rest share a small pool, because every light costs time on every pixel.
+export function addFlame(x, y, z, color = 0xff8c00, intensity = 1.2, dist = 8, castShadow = false, size = 0.13) {
+  const flame = {
+    pos: new THREE.Vector3(x, y, z), color: new THREE.Color(color), base: intensity * FLAME_SCALE, dist,
+    seed: Math.random() * 100, reach: 1 / Math.sqrt(intensity), score: 0, light: null,
   };
-  flicker();
-  return light;
+  if (castShadow) {
+    const light = new THREE.PointLight(color, flame.base, dist);
+    light.position.copy(flame.pos);
+    light.castShadow = true;
+    light.shadow.mapSize.set(512, 512);
+    light.shadow.bias = -0.005;
+    light.shadow.autoUpdate = false;
+    light.shadow.needsUpdate = true;
+    scene.add(light);
+    flame.light = light;
+    fires.push(flame);
+  } else {
+    flames.push(flame);
+  }
+  if (size) flameSpots.push({ x, y, z, size });
+}
+
+export function initFlamePool() {
+  for (let i = 0; i < POOL; i++) {
+    const light = new THREE.PointLight(0xffffff, 0, 5);
+    scene.add(light);
+    pool.push(light);
+  }
+}
+
+// Smooth, layered flicker: uneasy, never strobing.
+function flicker(f, t) {
+  const n = Math.sin(t * 7.3 + f.seed) * 0.5 + Math.sin(t * 12.7 + f.seed * 2.1) * 0.3 + Math.sin(t * 3.1 + f.seed * 0.7) * 0.5;
+  return f.base * (1 + n * 0.13);
+}
+
+export function updateFlames(t) {
+  for (const f of fires) f.light.intensity = flicker(f, t);
+
+  // Rank by distance, favouring big flames and those ahead of the player.
+  camera.getWorldDirection(ahead);
+  for (const f of flames) {
+    toFlame.copy(f.pos).sub(camera.position);
+    const d = toFlame.length();
+    f.score = d * f.reach * (1.35 - (0.35 * toFlame.dot(ahead)) / (d || 1));
+  }
+  flames.sort((a, b) => a.score - b.score);
+  // Fade to nothing by the cut-off, so a hand-over is never seen.
+  const cut = flames[POOL].score;
+  pool.forEach((light, i) => {
+    const f = flames[i];
+    light.position.copy(f.pos);
+    light.color.copy(f.color);
+    light.distance = f.dist;
+    light.intensity = flicker(f, t) * (1 - THREE.MathUtils.smoothstep(f.score, cut * 0.75, cut));
+  });
 }

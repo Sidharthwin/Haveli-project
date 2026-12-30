@@ -11,6 +11,8 @@ import { interactables } from '../world/haveli.js';
 import { startSpiritBurst, stopSpiritBurst } from '../world/spirits.js';
 import { generateCharacterResponse } from '../systems/dialogue.js';
 import { checkEvidence } from '../systems/evidence.js';
+import { speak, stopSpeech } from '../systems/speech.js';
+import { setSoundScene } from '../systems/audio.js';
 import { showToast, typewriter, skipTypewriter } from './feedback.js';
 
 const QUESTIONS_PER_SEANCE = 5;
@@ -40,6 +42,8 @@ export function openCharPanel(key) {
 
   // Type out the surface story (the "official" version).
   typewriter(c.surface, 'panel-text-intro');
+  setSoundScene('seance');
+  speak(key, c.surface);
 }
 
 export function closePanel() {
@@ -47,6 +51,8 @@ export function closePanel() {
   gameState.activeChar = null;
   updatePaused();
   stopSpiritBurst();
+  stopSpeech();
+  setSoundScene('house');
 }
 
 export async function askSpirit() {
@@ -64,6 +70,7 @@ export async function askSpirit() {
 
   // Stop any running typewriter and auto-complete its text.
   skipTypewriter();
+  stopSpeech();
 
   gameState.diyasLeft--;
   updateDiyas();
@@ -90,6 +97,8 @@ export async function askSpirit() {
   try {
     const reply = await generateCharacterResponse(key, q);
     hist.push({ role: 'assistant', content: reply });
+    // Stay silent if the player has left this spirit meanwhile.
+    if (gameState.activeChar === key) speak(key, reply);
 
     // Typewriter into replyEl only — never touching the rest of the panel.
     replyEl.textContent = '';

@@ -1,61 +1,74 @@
-# HAVELI — Beneath the Surface
+# Haveli: Beneath the Surface
 
-A 3D historical mystery exploration game. You inherit an ancestral haveli in
-Rajasthan, commune with the spirits of four generations of the Chaudhary
-family, and uncover a betrayal buried since the Uprising of 1857.
+A first-person ghost story that runs in the browser.
 
-Built with Three.js, Vite, and vanilla ES modules. No framework.
+Your grandmother has died and left you the family haveli in Rajasthan, with a
+note: *"The haveli holds a debt. Find it. Pay it."* Eight of your ancestors are
+still inside. Talk to them, and piece together what the family did in 1857 and
+has hidden ever since.
 
-## Run it
+The game is playable from the first page through to finding all eight secrets.
+**The ending is not built yet.** See [PROGRESS](docs/PROGRESS.md).
+
+## Play it
+
+You need [Node.js](https://nodejs.org) 18 or newer, and Chrome.
 
 ```bash
-npm install        # first time only
-npm run dev        # starts the dev server (usually http://localhost:5173)
+npm install
+npm run dev
 ```
 
-Open the printed URL in your browser. `npm run build` creates a production
-build in `dist/`; `npm run preview` serves that build locally.
+Open the address it prints. Headphones help.
 
-## Optional: live AI dialogue
-
-The spirits answer with a built-in offline dialogue engine by default. To let
-them answer with live AI instead:
-
-1. Copy `.env.example` to `.env`
-2. Paste your Groq API key (from https://console.groq.com/keys) into it
-3. Restart the dev server
-
-The `.env` file is git-ignored and must never be committed. Note: until the
-backend endpoint arrives (Phase 6 of the modernization plan), the key is still
-visible to anyone using your local build — keep it for development only.
-
-## Controls
-
-| Input | Action |
+| Control | What it does |
 |---|---|
-| WASD / Arrow keys | Move |
-| Mouse (click canvas for pointer lock, or click-drag) | Look |
-| E | Commune with a nearby spirit |
-| Enter / Ask | Ask the spirit a question (5 per séance) |
-| Esc | Close the séance panel · pause menu |
-| Evidence tab (right edge) | Open the evidence journal |
+| W A S D or arrow keys | Walk |
+| Mouse (click the game first) or click and drag | Look around |
+| E | Talk to the ghost in front of you |
+| Enter | Ask your question (five per conversation) |
+| Esc | Close the conversation, or pause |
 
-## Project structure
+The pause menu can turn off background sound and voices, and switch graphics
+between High and Low.
 
-```
-index.html            page shell: HUD, panels, intro markup
-src/
-  main.js             composition root — wires everything together
-  core/               engine (renderer/scene/camera), input, shared game state
-  world/              procedural haveli, materials, lighting, spirit particles
-  player/             movement controller, interaction raycasting
-  systems/            dialogue (Groq + offline engine), evidence, audio
-  story/              all narrative data: characters, evidence, responses, narrator
-  ui/                 HUD, séance panel, evidence journal, detail modal, intro
-  styles/             base / hud / panels / intro stylesheets
-legacy/               the original single-file version, kept for reference
-docs/MIGRATION.md     what changed in the modularization and why
-```
+## Live answers (optional)
 
-See [docs/MIGRATION.md](docs/MIGRATION.md) for the full migration notes and
-the phase-by-phase modernization plan.
+Without any setup, ghosts answer from lines written into the game. To let them
+answer freely with AI:
+
+1. Copy `.env.example` to `.env`.
+2. Put your [Groq API key](https://console.groq.com/keys) in it.
+3. Accept the terms for the [voice model](https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english)
+   if you also want those answers spoken in a Groq voice.
+4. Restart `npm run dev`.
+
+> **Do not put a build made with your key online.** The key ends up inside the
+> game's files, where anyone can read it. This is safe only on your own computer
+> until the key moves to a server ([ROADMAP](docs/ROADMAP.md)).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Run the game while working on it |
+| `npm test` | Check the voice logic |
+| `npm run build` | Make the finished version in `dist/` |
+| `npm run preview` | Try that finished version |
+| `npm run voices` | Record any narration that is missing or changed |
+
+## Read more
+
+| Document | Answers |
+|---|---|
+| [REQUIREMENTS](docs/REQUIREMENTS.md) | What must the game do? |
+| [PROGRESS](docs/PROGRESS.md) | What works today, and what doesn't? |
+| [ROADMAP](docs/ROADMAP.md) | What comes next? |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | How do the pieces fit together? |
+| [TECH_STACK](docs/TECH_STACK.md) | What is it built with? |
+| [DECISIONS](docs/DECISIONS.md) | Why is it built this way? |
+| [BEST_PRACTICES](docs/BEST_PRACTICES.md) | How do I change things safely? |
+| [AGENTS](AGENTS.md) and [AI_CONTEXT](AI_CONTEXT.md) | What should an AI assistant know first? |
+
+[MIGRATION](docs/MIGRATION.md) is the older record of how the original
+single-file game was split up. The original is kept in `legacy/`.
